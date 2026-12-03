@@ -137,3 +137,33 @@ export const collabRole = (role: string, custom?: string) => {
 
   return roles[role] || custom || role?.titleCase() || 'Unknown'
 };
+
+/** Roles a person can be credited for on a released track */
+export const contributorRoles = [
+  { label: 'Composer', value: 'composer' },
+  { label: 'Lyricist', value: 'lyricist' },
+  { label: 'Producer', value: 'producer' },
+  { label: 'Arranger', value: 'arranger' },
+  { label: 'Performer', value: 'performer' },
+  { label: 'Mixing engineer', value: 'mixing_engineer' },
+  { label: 'Mastering engineer', value: 'mastering_engineer' },
+  { label: 'Recording engineer', value: 'recording_engineer' },
+]
+
+const LANGUAGE_CODES = [
+  'en', 'yo', 'ig', 'ha', 'pcm', 'fr', 'es', 'pt', 'de', 'it', 'nl', 'sw', 'zu', 'xh', 'af', 'am', 'ar',
+  'tw', 'ee', 'ln', 'wo', 'hi', 'ur', 'bn', 'pa', 'ta', 'zh', 'ja', 'ko', 'id', 'tl', 'tr', 'ru', 'pl',
+  'uk', 'el', 'he', 'fa', 'sv', 'no', 'da', 'fi', 'la',
+]
+
+/** Languages a release or track can be sung in, by ISO 639 code, plus one for instrumentals */
+export const storeLanguages = () => {
+  const names = new Intl.DisplayNames(['en'], { type: 'language' })
+
+  return [
+    ...LANGUAGE_CODES
+      .map((code) => ({ label: names.of(code) ?? code, value: code }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    { label: 'No lyrics (instrumental)', value: 'zxx' },
+  ]
+}

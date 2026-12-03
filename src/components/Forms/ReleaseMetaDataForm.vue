@@ -24,7 +24,7 @@
     </div>
     <div class="col-span-2 md:col-span-1">
       <label class="block mb-2 text-xl text-gray-400">
-        ISRC
+        UPC
         <HoverCard
           trigger="click"
           class="inline-flex items-center justify-center"
@@ -32,28 +32,27 @@
           <q-icon name="lucide-info" />
           <template #content>
             <p>
-              An ISRC (International Standard Recording Code) is a unique
-              identifier that is assigned to a track. Use the same ISRC for a
-              given track wherever you distribute it.
+              The barcode stores identify a release by, 12 or 13 digits. Every
+              release, including a new version, needs its own.
             </p>
             <br />
             <p>
-              If you work with a record label or distributor, ask them if they
-              already have ISRCs for your tracks.
+              Each track's ISRC goes with the track, on the Tracks step.
             </p>
           </template>
         </HoverCard>
       </label>
       <q-input
         outlined
+        inputmode="numeric"
         color="primary"
         class="custom-q-class no-fill"
         input-class="custom-input-class"
-        hint="Optional"
-        placeholder="e.g. USS9X0004321"
-        :error="!!errors.isrc || !!errors['release.isrc']"
-        :error-message="errors.isrc || errors['release.isrc']"
-        v-model="form.isrc"
+        hint="Needed for music stores"
+        placeholder="e.g. 036000291452"
+        :error="!!errors.upc"
+        :error-message="errors.upc"
+        v-model="form.upc"
       />
     </div>
     <div class="col-span-2 md:col-span-1">
@@ -140,35 +139,6 @@
     </div>
     <div class="col-span-2 md:col-span-1">
       <label class="block mb-2 text-xl text-gray-400">
-        ISWC
-        <HoverCard
-          trigger="click"
-          class="inline-flex items-center justify-center"
-        >
-          <q-icon name="lucide-info" />
-          <template #content>
-            <p>
-              The ISWC (International Standard Musical Work Code) is a unique,
-              permanent and internationally recognized reference number for the
-              identification of musical works.
-            </p>
-          </template>
-        </HoverCard>
-      </label>
-      <q-input
-        outlined
-        color="primary"
-        class="custom-q-class no-fill"
-        input-class="custom-input-class"
-        hint="Optional"
-        :error="!!errors.iswc || !!errors['release.iswc']"
-        :error-message="errors.iswc || errors['release.iswc']"
-        placeholder="e.g. T-056.789.012-1"
-        v-model="form.iswc"
-      />
-    </div>
-    <div class="col-span-2 md:col-span-1">
-      <label class="block mb-2 text-xl text-gray-400">
         P Line
         <span class="text-center text-red-500">*</span>
         <HoverCard
@@ -195,6 +165,50 @@
         :error-message="errors.pline || errors['release.pline']"
         :placeholder="`e.g. ${new Date().getFullYear()} ABC Music Limited`"
         v-model="form.pline"
+      />
+    </div>
+    <div class="col-span-2 md:col-span-1">
+      <label class="block mb-2 text-xl text-gray-400">
+        C Line
+        <HoverCard
+          trigger="click"
+          class="inline-flex items-center justify-center"
+        >
+          <q-icon name="lucide-info" />
+          <template #content>
+            <p>
+              The C-line names who owns the copyright in the artwork and the
+              release's text, which may differ from the owner of the recording.
+            </p>
+          </template>
+        </HoverCard>
+      </label>
+      <q-input
+        outlined
+        color="primary"
+        class="custom-q-class no-fill"
+        input-class="custom-input-class"
+        hint="Needed for music stores"
+        :error="!!errors.cline"
+        :error-message="errors.cline"
+        :placeholder="`e.g. ${new Date().getFullYear()} ABC Music Limited`"
+        v-model="form.cline"
+      />
+    </div>
+    <div class="col-span-2 md:col-span-1">
+      <label class="block mb-2 text-xl text-gray-400"> Language </label>
+      <q-select
+        outlined
+        clearable
+        emit-value
+        map-options
+        color="primary"
+        class="custom-q-class no-fill"
+        label="Main language of the lyrics"
+        :options="languages"
+        :error="!!errors.language"
+        :error-message="errors.language"
+        v-model="form.language"
       />
     </div>
     <div class="col-span-2">
@@ -268,8 +282,10 @@ import { Release, UploadData } from 'src/utils/models';
 import { usePayments } from 'src/composables/usePayments';
 import { useBootstrapStore } from 'src/stores/bootstrap-store';
 import { computed } from 'vue';
+import { storeLanguages } from 'src/utils/presets';
 
 const { symbol } = usePayments();
+const languages = storeLanguages();
 const boot = useBootstrapStore();
 const downloadsOff = computed(
   () => boot.configuration.track_downloads === false,

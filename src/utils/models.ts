@@ -652,6 +652,14 @@ export interface Track {
   containsMusic?: boolean | 0 | 1;
   commentsCount?: number; // number of comments
   projectTrackId?: string | number;
+  /** The recording code, stored without separators */
+  isrc?: string | null;
+  /** The musical work code, stored without separators */
+  iswc?: string | null;
+  /** ISO 639 code of the lyrics, `zxx` for no lyrics */
+  language?: string | null;
+  /** People credited by role, sent only with the release's tracks */
+  contributors?: TrackContributor[];
   price?: number;
   locked?: boolean;
   stemsPrice?: number;
@@ -711,7 +719,45 @@ export interface TrackCredit {
 export interface TrackCredits {
   artists: TrackCredit[];
   collaborators: TrackCredit[];
-  details: Partial<Record<'composer' | 'publisher' | 'recordLabel' | 'isrc' | 'releaseDate' | 'genre', string>>;
+  /** People credited by role, with the role's title */
+  contributors: TrackContributor[];
+  details: Partial<Record<'composer' | 'publisher' | 'recordLabel' | 'isrc' | 'iswc' | 'releaseDate' | 'genre', string>>;
+}
+
+export type ContributorRole =
+  | 'composer'
+  | 'lyricist'
+  | 'producer'
+  | 'arranger'
+  | 'performer'
+  | 'mixing_engineer'
+  | 'mastering_engineer'
+  | 'recording_engineer';
+
+/** A person credited on a track for a role */
+export interface TrackContributor {
+  name: string;
+  role: ContributorRole | string;
+}
+
+/** One thing music stores need from a release or one of its tracks */
+export interface StoreCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  /** The release form step where it's filled in */
+  tab: 'basic' | 'meta' | 'tracks' | 'publish';
+  hint: string;
+  trackId: string | number | null;
+  trackTitle: string | null;
+}
+
+/** What a release still needs before music stores would take it */
+export interface StoreReadiness {
+  ready: boolean;
+  passed: number;
+  total: number;
+  checks: StoreCheck[];
 }
 
 /** An artist as credited on a track */
@@ -730,9 +776,14 @@ export interface TrackAlbum {
 }
 
 export interface Release extends Album {
-  isrc: string;
-  iswc: string;
+  /** The release barcode, 12 or 13 digits */
+  upc?: string | null;
+  /** ℗ line: who owns the sound recording */
   pline: string;
+  /** © line: who owns the artwork and release text */
+  cline?: string | null;
+  /** ISO 639 code of the main language, `zxx` for no lyrics */
+  language?: string | null;
   draft?: boolean | 0 | 1;
   /** A label for this version of a project's release, like "Radio Edit" */
   version?: string | null;

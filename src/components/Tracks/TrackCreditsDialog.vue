@@ -99,6 +99,7 @@ const DETAILS = {
   publisher: 'Publisher',
   recordLabel: 'Label',
   isrc: 'ISRC',
+  iswc: 'ISWC',
   releaseDate: 'Released',
   genre: 'Genre',
 } as const;
@@ -117,6 +118,15 @@ const groups = computed(() =>
   [
     { title: 'Artists', people: withLink(credits.value?.artists ?? [], 'artist') },
     { title: 'Made with', people: withLink(credits.value?.collaborators ?? [], 'user') },
+    {
+      title: 'Written and produced by',
+      people: (credits.value?.contributors ?? []).map((person, i) => ({
+        ...person,
+        id: `contributor-${i}`,
+        imageUrl: null,
+        link: undefined,
+      })),
+    },
   ].filter((group) => group.people.length),
 );
 

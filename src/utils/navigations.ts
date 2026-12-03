@@ -300,8 +300,6 @@ export const trackErrorStep = (errors: GenericData): 'basic' | 'meta' | 'tracks'
     'release.genre_id': 'basic',
     'release.artist_id': 'basic',
     'release.description': 'basic',
-    'release.isrc': 'meta',
-    'release.iswc': 'meta',
     'release.record_label': 'meta',
     'release.draft': 'meta',
     'release.explicit': 'meta',
@@ -321,7 +319,7 @@ export const trackErrorStep = (errors: GenericData): 'basic' | 'meta' | 'tracks'
  * The release form step that holds a field the API rejected.
  */
 export const releaseErrorStep = (errors: GenericData): 'basic' | 'meta' | 'tracks' | 'publish' => {
-  const meta = ['isrc', 'iswc', 'pline', 'composer', 'publisher', 'record_label', 'release_date', 'contains_music', 'explicit', 'price'];
+  const meta = ['upc', 'cline', 'language', 'pline', 'composer', 'publisher', 'record_label', 'release_date', 'contains_music', 'explicit', 'price'];
   const keys = Object.keys(errors);
 
   if (keys.some((key) => key.startsWith('tracks'))) return 'tracks';

@@ -200,6 +200,15 @@
                             </template>
                           </ReleaseBasicInfoForm>
                         </q-card-section>
+                        <q-separator inset />
+                        <q-card-section>
+                          <TrackStoreDetails
+                            :index="i"
+                            :composer="form.composer"
+                            v-model:form="tracks[i]"
+                            :errors="errors"
+                          />
+                        </q-card-section>
                       </q-card>
                     </q-expansion-item>
                   </q-list>
@@ -292,6 +301,13 @@
                 This release is published. Saving updates it for everyone.
               </div>
 
+              <StoreReadinessCard
+                ref="readinessCard"
+                :release-id="form.id"
+                @go="goTo"
+                v-if="form.id"
+              />
+
               <div class="flex justify-center gap-2 mt-8">
                 <q-btn
                   no-caps
@@ -362,6 +378,8 @@ import ContentRemover from 'src/components/Utilities/ContentRemover.vue';
 import ReleaseBasicInfoForm from 'src/components/Forms/ReleaseBasicInfoForm.vue';
 import ReleaseMetaDataForm from 'src/components/Forms/ReleaseMetaDataForm.vue';
 import ReleasePublished from 'src/components/Studio/ReleasePublished.vue';
+import StoreReadinessCard from 'src/components/Studio/StoreReadinessCard.vue';
+import TrackStoreDetails from 'src/components/Forms/TrackStoreDetails.vue';
 import {
   GenericData,
   HTMLInputEvent,
@@ -442,6 +460,7 @@ defineOptions({
             artist_id: track.artistId,
             description: track.description,
             project_track_id: track.id,
+            contributors: [],
           } as unknown as Track;
         });
       }
@@ -596,6 +615,8 @@ const reviewsOn = computed(() => !!boot.configuration.review_releases);
 // The release that was just published, which swaps the form for a success screen.
 const published = ref<Release>();
 
+const readinessCard = ref<InstanceType<typeof StoreReadinessCard>>();
+
 onSuccess(({ data }) => {
   if (form.value.publish && !data.data?.draft) {
     published.value = data.data;
@@ -611,6 +632,8 @@ onSuccess(({ data }) => {
   if (!published.value) {
     notify(data.message, data.status);
   }
+
+  readinessCard.value?.refresh();
 
   if (!route.params.release_id) {
     router.replace({ params: { release_id: data.data.id } });
