@@ -269,6 +269,7 @@
             :mix-volume="track.mixVolume"
             :master-effects="track.masterEffects"
             :arrangement="track.arrangement"
+            :mixer-routes="track.mixer"
             :title="track.title"
             commentable
             :ai-editable="!viewOnly"
@@ -846,6 +847,7 @@ const save = async (withPreview = false) => {
       mixVolume: ed.mixVolume(),
       masterEffects: ed.masterEffects(),
       arrangement: ed.arrangement(),
+      mixer: ed.mixer(),
       stems: Object.entries(metas).map(([id, meta]) => ({
         id,
         meta,
@@ -862,6 +864,7 @@ const save = async (withPreview = false) => {
     track.value.mixVolume = form.mixVolume;
     track.value.masterEffects = form.masterEffects;
     track.value.arrangement = form.arrangement;
+    track.value.mixer = form.mixer;
     ed.markSaved();
     tempoDirty.value = false;
     historyPanel.value?.refresh();

@@ -667,6 +667,7 @@ export const saveProjectTrackRequest = (f: ProjectTrack, p: Project) => {
     mix_volume: f.mixVolume,
     master_effects: f.masterEffects,
     arrangement: f.arrangement,
+    mixer: f.mixer,
     privacy: f.privacy,
     genre_id: f.genreId,
     artist_id: f.artistId,

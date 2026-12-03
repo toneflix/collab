@@ -165,6 +165,7 @@ import { LocalStorage } from 'quasar';
 import StemActivity, { type StemActivityItem } from './StemActivity.vue';
 import StemTrackHeader, { type StripHost } from './StemTrackHeader.vue';
 import { arrangementJson, withArrangement } from 'src/utils/studio/arrangement';
+import { applyMixer, mixerJson } from 'src/utils/studio/mixer-routing';
 import DawSkeleton from 'src/components/Skeletons/DawSkeleton.vue';
 import { stemAudio } from 'src/utils/studio/stem-audio';
 import { isPlugin, parseEffects, serializeEffects, addFaustEffects, type StemEffect } from 'src/utils/studio/effects';
@@ -237,6 +238,8 @@ const props = defineProps<{
   masterEffects?: string;
   /** The saved markers and tempo changes, as JSON text */
   arrangement?: string;
+  /** The saved buses and stem routes, as JSON text */
+  mixerRoutes?: string;
   /** The track's title, for exported projects */
   title?: string;
 }>();
@@ -356,6 +359,11 @@ const master = ref<StemEffect[]>(parseEffects(props.masterEffects));
 let masterSaved = serializeEffects(master.value);
 /** The markers and tempo changes as last saved */
 let arrangementSaved = '';
+/** The buses and routes as last saved */
+let mixerSaved = '';
+
+/** Bus id → its effect chain */
+const busEffects = reactive(new Map<string, StemEffect[]>());
 
 /** Track id → its effect chain */
 const effects = reactive(new Map<string, StemEffect[]>());
@@ -468,7 +476,10 @@ const checkDirty = () => {
     saved[id] ??= json;
     if (saved[id] !== json) dirty = true;
   }
-  emit('dirty', dirty || serializeEffects(master.value) !== masterSaved || arrangementJson(state()) !== arrangementSaved);
+  emit(
+    'dirty',
+    dirty || serializeEffects(master.value) !== masterSaved || arrangementJson(state()) !== arrangementSaved || mixerNow() !== mixerSaved,
+  );
 };
 
 /** Call after saving, so the current state counts as saved. */
@@ -477,7 +488,33 @@ const markSaved = () => {
   shared = { ...saved };
   masterSaved = serializeEffects(master.value);
   arrangementSaved = arrangementJson(state());
+  mixerSaved = mixerNow();
   emit('dirty', false);
+};
+
+/** The buses and stem routes as they would be saved. */
+const mixerNow = () =>
+  engine
+    ? mixerJson(
+        engine.mixer,
+        [...tracks.values()].map((stem) => stem.id),
+        (bus) => busEffects.get(bus) ?? [],
+      )
+    : '';
+
+/** Put saved buses and routes on the mixer, with each bus's effects. */
+const loadMixer = async (value: unknown) => {
+  if (!engine) return;
+
+  await applyMixer(
+    engine.mixer,
+    value,
+    [...tracks.values()].map((stem) => stem.id),
+    async (bus, list) => {
+      busEffects.set(bus, list);
+      await loadChain(bus, list);
+    },
+  );
 };
 
 /** A track's place from the top of the editor, or -1. */
@@ -826,6 +863,16 @@ watch(
   },
 );
 
+// Someone else saved new buses or routes; unsaved ones here are kept.
+watch(
+  () => props.mixerRoutes,
+  async (value) => {
+    if (!ready.value || mixerNow() !== mixerSaved) return;
+    await loadMixer(value);
+    mixerSaved = mixerNow();
+  },
+);
+
 // Someone else saved new markers or tempo changes; unsaved ones here are kept.
 watch(
   () => props.arrangement,
@@ -1010,6 +1057,7 @@ const syncEffects = async (track: string | null) => {
 
   if (track === null) master.value = list;
   else if (tracks.has(track)) effects.set(track, list);
+  else if (engine?.mixer.isBus(track)) busEffects.set(track, list);
 };
 
 /** Put a saved chain into the rack, replacing what's there. */
@@ -2240,7 +2288,13 @@ onMounted(async () => {
     }),
     engine.on('seek', ({ time: at }) => (time.value = at)),
     engine.mixer.on('change', ({ track, settings }) => {
-      if (track !== null) channels.set(track, { ...settings });
+      if (track === null) return;
+      if (!engine?.mixer.isBus(track)) channels.set(track, { ...settings });
+      checkDirty();
+    }),
+    engine.mixer.on('buses', ({ removed }) => {
+      removed.forEach((id) => busEffects.delete(id));
+      checkDirty();
     }),
     recorder.on('error', ({ error }) => {
       console.warn('[stem editor] recording error', error);
@@ -2268,6 +2322,7 @@ onMounted(async () => {
   const order = [...props.stems].sort((a, b) => (a.meta?.order ?? Infinity) - (b.meta?.order ?? Infinity));
   const placed = await Promise.all(order.map((stem) => placeStem(stem).catch(() => undefined)));
   quietly(withArrangement(state(), props.arrangement));
+  await loadMixer(props.mixerRoutes);
   // Loading isn't something to undo.
   tl.history.clear();
   toolbar.refresh();
@@ -2321,6 +2376,7 @@ defineExpose({
   mixVolume: () => engine?.mixer.master.settings.volume ?? props.mixVolume ?? 1,
   masterEffects: () => serializeEffects(master.value),
   arrangement: () => arrangementJson(state()),
+  mixer: () => mixerNow(),
   moveStem,
   stop,
   keepPluginStates,
