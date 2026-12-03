@@ -27,5 +27,9 @@ export const trackFormFields = (track: Track): Track & UploadData => {
     contains_music: track.containsMusic ? 1 : 0,
     stems_price: track.stemsPrice ?? 0,
     open_download: track.openDownload ? 1 : 0,
+    isrc: track.isrc ?? '',
+    iswc: track.iswc ?? '',
+    language: track.language ?? '',
+    contributors: track.contributors ?? [],
   } as UploadData);
 };
