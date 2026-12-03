@@ -8,6 +8,7 @@ import {
   Project,
   ProjectTrack,
   Release,
+  StoreReadiness,
   ResponseBody,
   Track,
   TrackCredits,
@@ -205,6 +206,16 @@ export const loadCreatorReleasesRequest = (params?: GenericData) => {
 }
 
 /**
+ * What one of the creator's releases still needs before music stores would take it
+ */
+export const loadStoreReadinessRequest = (id: string | number) => {
+  return alova.Get(`creator/releases/${id}/store-readiness`, {
+    cacheFor: 0,
+    transform: (e: ResponseBody<StoreReadiness>) => e.data,
+  })
+}
+
+/**
  * Retire a published release, or bring it back
  */
 export const retireReleaseRequest = (id: string | number, retired: boolean) => {
@@ -240,6 +251,8 @@ export const createReleaseRequest = (f: Release) => {
         // One comma-separated value, so an empty list still clears the features.
         featured_ids: (e.featured ?? []).map((artist) => artist.id).join(','),
         featured: undefined,
+        // An empty value, since multipart drops empty lists, so removing every credit clears them.
+        contributors: e.contributors?.length ? e.contributors : (e.contributors ? '' : undefined),
         imageUrl: undefined,
         streamUrl: undefined,
         createdAt: undefined,
