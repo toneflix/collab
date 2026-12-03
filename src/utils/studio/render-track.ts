@@ -4,6 +4,7 @@ import type { FaustEffect } from 'src/utils/requests/effects';
 import { addFaustEffects, parseEffects, type StemEffect } from './effects';
 import { flacOf, renderMix } from './mix';
 import { instrumentClips, instrumentTrack, readInstrument } from './instrument-notes';
+import { applyMixer } from './mixer-routing';
 import { effectsToRack, rackLoader } from './rack-effects';
 import { stemChannel, stemSource, stemToClips, stemToTrack } from './stem-timeline';
 
@@ -15,6 +16,8 @@ export interface RenderTrack {
   mixVolume: number;
   /** Master effects, as JSON text like a stem's `meta.effects` */
   masterEffects: string;
+  /** Buses and stem routes, as JSON text */
+  mixer?: string;
   stems: Stem[];
 }
 
@@ -26,7 +29,8 @@ export interface MixTrackOptions {
 
 /**
  * Mix a saved track exactly as the studio plays it, without the editor:
- * every stem's clips, volume, pan, mute, solo and effects, then the master.
+ * every stem's clips, volume, pan, mute, solo and effects, the buses and
+ * sends, then the master.
  * Returns the mix as FLAC, or null when there is nothing to mix.
  */
 export const mixTrack = async (track: RenderTrack, options: MixTrackOptions): Promise<Blob | null> => {
@@ -74,6 +78,13 @@ export const mixTrack = async (track: RenderTrack, options: MixTrackOptions): Pr
       engine.mixer.set(id, stemChannel(stem.meta));
       await loadChain(rack, id, parseEffects(stem.meta?.effects));
     }
+
+    await applyMixer(
+      engine.mixer,
+      track.mixer,
+      stems.map((stem) => stem.id),
+      (bus, list) => loadChain(rack, bus, list),
+    );
 
     const [beats, unit] = (track.timeSignature || '4/4').split('/').map(Number) as [number, number];
     const audio = await renderMix(engine, rack, { bpm: track.bpm || 120, beats: beats || 4, unit: unit || 4 });
