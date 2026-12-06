@@ -44,7 +44,18 @@
               button changes the tempo from the next bar. Drag a marker or tempo change to move it; right click it to rename, change or
               delete it.
             </li>
-            <li>The project files button exports the track as a REAPER project to open in another DAW<span v-if="!readonly">, or adds the tracks of a REAPER or Toneflix Studio project as new stems</span>.</li>
+            <li>
+              The project files button exports stems for any DAW, or the track as a DAWproject (Bitwig, Studio One, Cubase) or REAPER project<span
+                v-if="!readonly"
+                >, or adds the tracks of a DAWproject, Ableton Live set or REAPER project as new stems</span
+              >.
+            </li>
+            <li>
+              The sync button keeps play, position and tempo in step with other music software: MIDI clock, Ableton Link<span v-if="!readonly">
+                and live REAPER editing</span
+              >. Link and REAPER need the
+              <a :href="BRIDGE_URL" target="_blank" rel="noopener" class="text-toneflix">Toneflix Studio bridge app</a> on your computer.
+            </li>
             <li v-if="!readonly">A stem's ⋮ menu shows its volume or pan automation. Click the lane to add points and drag them to shape it.</li>
             <li v-if="!readonly">With an instrument stem picked, the record button records the notes you play on the keys or your computer keyboard.</li>
           </ul>
@@ -141,9 +152,11 @@
 import type {
   AudioEngine,
   ChannelSettings,
+  Clip,
   LibrarySource,
   PluginChoice,
   PluginRack,
+  ProjectFormat,
   NoteRecorder,
   Recorder,
   SnapTo,
@@ -152,6 +165,7 @@ import type {
   StudioPianoRoll,
   StudioBrowser,
   StudioMixer,
+  StudioSync,
   StudioTimeline,
   StudioToolbar,
   Take,
@@ -295,6 +309,7 @@ let pianoRoll: StudioPianoRoll | null = null;
 let keys: StudioKeys | null = null;
 let instrumentPanel: StudioInstrumentPanel | null = null;
 let notes: NoteRecorder | null = null;
+let sync: StudioSync | null = null;
 const unlink: (() => void)[] = [];
 
 /** Track id → its output level, 0 to 1, while playing */
@@ -1007,6 +1022,7 @@ const onTake = (take: Take) => {
  */
 const adoptStem = (trackId: string, stem: Stem, unsaved = false) => {
   tracks.set(trackId, stem);
+  reaperSaving.delete(trackId);
   added.add(String(stem.id));
   for (const clip of clipsOf(trackId)) if (!clip.notes && !clip.source.startsWith('stem:')) aliases.set(clip.source, stem.id);
   renameStem(stem.id, stemTitle(stem));
@@ -1023,6 +1039,8 @@ const adoptStem = (trackId: string, stem: Stem, unsaved = false) => {
 /** Drop a track that isn't a saved stem, like a take that couldn't be saved. */
 const dropTrack = (trackId: string) => {
   if (tracks.has(trackId) || !studio || !trackOf(trackId)) return;
+  // A track from REAPER stays, since removing it here removes it there too.
+  if (reaperSaving.delete(trackId)) return void reaperFailed.add(trackId);
   quietly(studio.removeTrack(state(), trackId));
   timeline.value?.history.clear();
 };
@@ -1560,21 +1578,53 @@ const addLocal = async (file: File, name: string): Promise<string | null> => {
 /** The app named in exported projects */
 const APP = { name: 'Toneflix Music', id: 'toneflix-music', extension: 'tfproject', url: 'https://toneflix.net' };
 
-/** Download the track as a project for another DAW: Toneflix Studio's own format, or REAPER. */
-const exportProject = (format: 'app' | 'reaper') => {
+/** Save a file made here to the device. */
+const download = ({ blob, fileName }: { blob: Blob; fileName: string }) => {
+  const url = URL.createObjectURL(blob);
+
+  Object.assign(document.createElement('a'), { href: url, download: fileName }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+};
+
+/** Download the track as a project for another DAW: our own format, REAPER or DAWproject. */
+const exportProject = (format: ProjectFormat) => {
   const tl = timeline.value;
   if (!studio || !tl || !engine) return;
   const name = props.title || 'Toneflix track';
 
   return studio
     .saveProject(format, tl, engine, { app: APP, name, plugins: rack ?? undefined })
-    .then(({ blob, fileName }) => {
-      const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    })
+    .then(download)
     .catch((error: unknown) => notify(error instanceof Error ? error.message : "The project couldn't be saved.", 'error'));
+};
+
+/**
+ * Download every stem as its own WAV file from the start of the song, with
+ * its mix, automation and effects, plus the instrument parts as MIDI.
+ */
+const exportStemFiles = async () => {
+  const tl = timeline.value;
+  if (!studio || !tl || !engine) return;
+
+  if (!state().clips.length) return notify('There are no stems with audio or notes to export.', 'info');
+
+  const key = 'export-stems';
+  setActivity(key, { name: 'Exporting stems', phase: 'render', loaded: 0, total: 0 });
+
+  try {
+    const file = await studio.exportStems(tl, engine, {
+      name: props.title || 'Toneflix track',
+      plugins: rack ?? undefined,
+      app: { name: APP.name },
+      onProgress: (loaded, total) => setActivity(key, { loaded, total }),
+    });
+
+    download(file);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : "The stems couldn't be exported.", 'error');
+  } finally {
+    endActivity(key);
+  }
 };
 
 /** Ask whether to export the track for another DAW, or import a project's tracks. */
@@ -1585,25 +1635,29 @@ const openProjectFiles = () =>
       message: 'Move this track to and from other DAWs: stems, clips, mix, automation and markers.',
       options: {
         type: 'radio',
-        model: 'reaper',
+        model: 'stems',
         items: [
+          { label: 'Export stems for any DAW, like Logic Pro or FL Studio (.zip of WAVs)', value: 'stems' },
+          { label: 'Export for Bitwig, Studio One or Cubase (.dawproject, without plugins)', value: 'dawproject' },
           { label: 'Export as a REAPER project (.zip, without plugins)', value: 'reaper' },
           { label: `Export as a ${APP.name} project (.${APP.extension})`, value: 'app' },
           { label: 'Export instrument tracks as MIDI (.mid)', value: 'midi' },
-          ...(props.readonly ? [] : [{ label: 'Import the tracks of a project…', value: 'import' }]),
+          ...(props.readonly ? [] : [{ label: 'Import the tracks of a DAWproject, Ableton Live set, REAPER or our own project…', value: 'import' }]),
         ],
       },
       cancel: true,
       dark: true,
     })
-    .onOk((choice: 'app' | 'reaper' | 'midi' | 'import') => {
+    .onOk((choice: ProjectFormat | 'stems' | 'midi' | 'import') => {
       if (choice === 'import') return pickProject();
       if (choice === 'midi') return exportMidiFile();
+      if (choice === 'stems') return void exportStemFiles();
       void exportProject(choice);
     });
 
 /**
- * Add the tracks of a REAPER or Toneflix Studio project as new stems, with
+ * Add the tracks of a DAWproject, Ableton Live set, REAPER or Toneflix Studio
+ * project as new stems, with
  * their clips, mix, automation and markers. A track that plays several audio
  * files is bounced into one. Effects and plugins aren't brought in.
  */
@@ -1653,14 +1707,9 @@ const importProject = async (input: File | File[]) => {
         moved = moved.map((c) => ({ ...c, source }));
         useAudio(source, audio, `import:${source}`);
       } else if (!track.instrument) {
-        // Several files on one track: bounce it from its first clip into one file.
-        const start = Math.min(...clips.map((c) => c.start));
-        scratch.load({ tracks: [{ id: track.id, name: track.name }], clips });
-        scratch.mixer.set(track.id, { volume: 1, pan: 0, mute: false, solo: false });
-        audio = await scratch.render({ from: start });
-        const source = s.uid('local');
-        moved = [s.makeClip({ track: id, source, name: lane.name, start, offset: 0, duration: audio.duration })];
-        useAudio(source, audio, `import:${source}`);
+        const bounced = await bounce(scratch, track, clips);
+        audio = bounced.audio;
+        moved = [s.makeClip({ track: id, source: bounced.source, name: lane.name, start: bounced.start, offset: 0, duration: audio.duration })];
       }
 
       next = s.addClips(s.addTrack(next, lane), moved);
@@ -1698,7 +1747,156 @@ const importProject = async (input: File | File[]) => {
   }
 };
 
-/** Pick a project file (.zip, .rpp or our own) to import. */
+/**
+ * Mix a track that plays several audio files into one, from its first clip,
+ * on an engine that has their audio. A stem keeps one audio file.
+ */
+const bounce = async (from: AudioEngine, track: Track, clips: readonly Clip[]) => {
+  const start = Math.min(...clips.map((c) => c.start));
+
+  from.load({ tracks: [{ id: track.id, name: track.name }], clips: [...clips] });
+  from.mixer.set(track.id, { volume: 1, pan: 0, mute: false, solo: false });
+
+  const audio = await from.render({ from: start });
+  const source = studio!.uid('local');
+
+  useAudio(source, audio, `import:${source}`);
+
+  return { audio, source, start };
+};
+
+/** Undo label of edits that come from REAPER, as live sync names them */
+const FROM_REAPER = 'Edit in REAPER';
+/** Tracks from REAPER being saved as stems, and ones that couldn't be */
+const reaperSaving = new Set<string>();
+const reaperFailed = new Set<string>();
+/** The timeline as of its last finished edit */
+let settled: TimelineState = { tracks: [], clips: [] };
+
+/** Whether a clip plays audio that came from REAPER and isn't a stem yet. */
+const fromReaper = (clip: Clip) => !clip.notes && clip.source.startsWith('reaper:') && !aliases.has(clip.source);
+
+/**
+ * Keep the timeline in the stem model after an edit from elsewhere, like
+ * REAPER or an undo. A stem's track that went away comes back: stems are
+ * removed only here, so one removed in REAPER asks first. Audio recorded or
+ * added in REAPER becomes stems.
+ */
+const onModelChange = (before: TimelineState, now: TimelineState, label: string) => {
+  if (!studio) return;
+
+  let next = now;
+  const gone = before.tracks.filter((t) => tracks.has(t.id) && !now.tracks.some((n) => n.id === t.id));
+
+  for (const track of gone) {
+    const at = Math.min(before.tracks.indexOf(track), next.tracks.length);
+
+    next = {
+      ...next,
+      tracks: [...next.tracks.slice(0, at), track, ...next.tracks.slice(at)],
+      clips: [...next.clips, ...before.clips.filter((c) => c.track === track.id)],
+    };
+  }
+
+  if (next !== now) quietly(next);
+  if (label !== FROM_REAPER) return;
+
+  gone.forEach((track) => emit('remove', tracks.get(track.id)!));
+  void keepReaperAudio();
+};
+
+/**
+ * Save audio that came from REAPER as stems once its files are in: a track
+ * as one stem, and new audio on a stem's track as a stem on a track below it.
+ */
+const keepReaperAudio = async () => {
+  const s = studio;
+  if (!s || !engine || !context || props.readonly) return;
+
+  const loaded = (clip: Clip) => engine!.hasBuffer(clip.source);
+  let next = state();
+
+  for (const track of next.tracks) {
+    const foreign = next.clips.filter((c) => c.track === track.id && fromReaper(c));
+    if (!tracks.has(track.id) || !foreign.length || !foreign.every(loaded)) continue;
+
+    const lane: Track = { id: s.uid('t'), name: `${track.name} (REAPER)`, color: track.color };
+    const at = next.tracks.indexOf(track) + 1;
+    const moved = new Set(foreign.map((c) => c.id));
+
+    next = {
+      ...next,
+      tracks: [...next.tracks.slice(0, at), lane, ...next.tracks.slice(at)],
+      clips: next.clips.map((c) => (moved.has(c.id) ? { ...c, track: lane.id } : c)),
+    };
+  }
+
+  quietly(next);
+
+  for (const track of state().tracks) {
+    const clips = state().clips.filter((c) => c.track === track.id && !c.notes);
+    const waiting = tracks.has(track.id) || reaperSaving.has(track.id) || reaperFailed.has(track.id);
+    if (waiting || !clips.length || !clips.every(fromReaper) || !clips.every(loaded)) continue;
+
+    reaperSaving.add(track.id);
+
+    const name = track.name || 'REAPER';
+    const sources = [...new Set(clips.map((c) => c.source))];
+    let audio = engine.getBuffer(sources[0]!)!;
+    let start = Math.min(...clips.map((c) => c.start));
+
+    if (sources.length > 1) {
+      const scratch = new s.AudioEngine({ context });
+
+      sources.forEach((source) => scratch.setBuffer(source, engine!.getBuffer(source)!));
+
+      try {
+        const bounced = await bounce(scratch, track, clips);
+        const clip = s.makeClip({ track: track.id, source: bounced.source, name, start: bounced.start, offset: 0, duration: bounced.audio.duration });
+
+        audio = bounced.audio;
+        start = bounced.start;
+        quietly({ ...state(), clips: [...state().clips.filter((c) => c.track !== track.id), clip] });
+      } finally {
+        scratch.destroy();
+      }
+    }
+
+    const file = new File([encodeWav(audio)], `${name}.wav`, { type: 'audio/wav' });
+
+    emit('recorded', { trackId: track.id, file, start, duration: audio.duration, name, imported: true });
+  }
+};
+
+/** Show a file's waveform when it comes in from REAPER, and save it as a stem. */
+const onReaperSource = (id: string, buffer: AudioBuffer) => {
+  void waveforms
+    ?.get(`reaper:${id}:${buffer.length}`, () => buffer)
+    .then((peaks) => timeline.value?.setSource({ id }, peaks))
+    .catch(() => undefined);
+  void keepReaperAudio();
+};
+
+/** Where the bridge app for Ableton Link and REAPER sync is downloaded */
+const BRIDGE_URL = 'https://github.com/toneflix/studio/releases/latest';
+
+/** The sync dialog's text where it differs for stems */
+const SYNC_LABELS = {
+  reaperHint:
+    'Work on this track in REAPER and here at once: clips, mixing, automation, play and position stay in step both ways. Audio you record or add in REAPER is saved here as new stems. Needs the Toneflix Studio bridge app and its script running in REAPER.',
+};
+
+/** Take a tempo that a followed clock, Link or REAPER set. */
+const followTempo = (bpm: number) => {
+  const next = Math.round(Math.min(300, Math.max(20, bpm)) * 100) / 100;
+  if (next === tempo.value) return;
+
+  tempo.value = next;
+  applyTempo();
+  rack?.syncTransport();
+  if (!props.readonly) emitTempo();
+};
+
 /** Add stems: audio files from the device, or a new instrument. */
 const openAdd = () => {
   $q.dialog({
@@ -1741,8 +1939,16 @@ const pickMidi = () => {
   input.click();
 };
 
+/**
+ * Pick a project to import: a .dawproject, a zipped project, our own, or an
+ * .als or .rpp picked together with the audio files it plays.
+ */
 const pickProject = () => {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: `.zip,.rpp,.${APP.extension},.tfstudio` });
+  const input = Object.assign(document.createElement('input'), {
+    type: 'file',
+    multiple: true,
+    accept: `.dawproject,.als,.zip,.rpp,.${APP.extension},.tfstudio,${acceptFor(audioExts())}`,
+  });
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
     if (files.length) void importProject(files.length === 1 ? files[0]! : files);
@@ -1937,7 +2143,7 @@ const toolbarActions = (): ToolbarAction[] => {
 /** The toolbar's buttons, in order. */
 const toolbarItems = () =>
   props.readonly
-    ? ['play', 'stop', 'loop', '|', 'display', '|', 'zoomOut', 'fit', 'zoomIn', 'follow', '|', 'mixer', 'comment', 'grid', 'project-files', 'help']
+    ? ['play', 'stop', 'loop', '|', 'display', '|', 'zoomOut', 'fit', 'zoomIn', 'follow', '|', 'mixer', 'sync', 'comment', 'grid', 'project-files', 'help']
     : [
         'add-stem',
         'browser',
@@ -1972,6 +2178,7 @@ const toolbarItems = () =>
         'grid',
         '|',
         'mixer',
+        'sync',
         'project-files',
         'help',
       ];
@@ -2237,6 +2444,12 @@ onMounted(async () => {
       )
       .catch(() => undefined);
   }
+  // MIDI clock and Ableton Link for everyone; live REAPER edits only for those who can edit.
+  sync = new s.StudioSync(engine, {
+    ...(props.readonly ? {} : { timeline: tl }),
+    onSource: onReaperSource,
+    setTempo: followTempo,
+  });
   toolbar = new s.StudioToolbar(toolbarHost.value!, {
     timeline: tl,
     engine,
@@ -2244,6 +2457,8 @@ onMounted(async () => {
     ...(browser ? { browser } : {}),
     keys,
     plugins: rack,
+    sync,
+    syncLabels: SYNC_LABELS,
     items: toolbarItems(),
     actions: toolbarActions(),
   });
@@ -2257,6 +2472,12 @@ onMounted(async () => {
     notes.on('start', () => (recordingNotes.value = true)),
     notes.on('stop', () => (recordingNotes.value = false)),
     tl.on('change', onChange),
+    tl.model.on('change', ({ state: now, label, final }) => {
+      if (!final) return;
+      const was = settled;
+      settled = now;
+      onModelChange(was, now, label);
+    }),
     tl.on('zoom', ({ pxPerSecond }) => (zoom.value = pxPerSecond)),
     tl.on('automation', ({ track, param }) => (param ? automationLanes.set(track, param) : automationLanes.delete(track))),
     tl.on('select', ({ clips }) => {
@@ -2349,6 +2570,7 @@ onBeforeUnmount(() => {
   unlink.forEach((off) => off());
   if (notes?.isRecording) notes.stop();
   toolbar?.destroy();
+  sync?.destroy();
   pianoRoll?.destroy();
   keys?.destroy();
   instrumentPanel?.destroy();
