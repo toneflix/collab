@@ -9,6 +9,8 @@
     <!-- The studio's toolbar: transport, editing, zoom, mixer and browser -->
     <div ref="toolbarHost" class="stem-editor__toolbar" />
 
+    <DawGuide v-model="guideOpen" :readonly="readonly" />
+
     <q-dialog v-model="helpOpen">
       <q-card dark class="max-w-[28rem]">
         <q-card-section class="flex items-center gap-2 py-3">
@@ -17,6 +19,15 @@
           <IconBtn icon="lucide-x" aria-label="Close" v-close-popup />
         </q-card-section>
         <q-card-section class="pt-0">
+          <q-btn
+            unelevated
+            no-caps
+            color="toneflix"
+            icon="lucide-cable"
+            label="Connect your DAW"
+            class="mb-3"
+            @click="openGuide"
+          />
           <ul class="pl-6 space-y-1 text-sm list-disc">
             <li><b>Space</b> plays and pauses.</li>
             <li>Click the timeline to move the playhead. Drag across it to select a part, then loop it.</li>
@@ -53,8 +64,7 @@
             <li>
               The sync button keeps play, position and tempo in step with other music software: MIDI clock, Ableton Link<span v-if="!readonly">
                 and live REAPER editing</span
-              >. Link and REAPER need the
-              <a :href="BRIDGE_URL" target="_blank" rel="noopener" class="text-toneflix">Toneflix Studio bridge app</a> on your computer.
+              >. <a href="#" class="text-toneflix" @click.prevent="openGuide">Connect your DAW</a> shows how.
             </li>
             <li v-if="!readonly">A stem's ⋮ menu shows its volume or pan automation. Click the lane to add points and drag them to shape it.</li>
             <li v-if="!readonly">With an instrument stem picked, the record button records the notes you play on the keys or your computer keyboard.</li>
@@ -177,6 +187,7 @@ import type {
 import { computed, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, render, shallowRef, watch } from 'vue';
 import { LocalStorage } from 'quasar';
 import StemActivity, { type StemActivityItem } from './StemActivity.vue';
+import DawGuide from './DawGuide.vue';
 import StemTrackHeader, { type StripHost } from './StemTrackHeader.vue';
 import { arrangementJson, withArrangement } from 'src/utils/studio/arrangement';
 import { applyMixer, mixerJson } from 'src/utils/studio/mixer-routing';
@@ -295,6 +306,7 @@ const host = ref<HTMLElement>();
 const toolbarHost = ref<HTMLElement>();
 const stage = ref<HTMLElement>();
 const helpOpen = ref(false);
+const guideOpen = ref(false);
 const timeline = shallowRef<StudioTimeline>();
 let studio: Studio | null = null;
 let engine: AudioEngine | null = null;
@@ -1642,13 +1654,15 @@ const openProjectFiles = () =>
           { label: 'Export as a REAPER project (.zip, without plugins)', value: 'reaper' },
           { label: `Export as a ${APP.name} project (.${APP.extension})`, value: 'app' },
           { label: 'Export instrument tracks as MIDI (.mid)', value: 'midi' },
+          { label: 'Which to use? Open the DAW guide', value: 'guide' },
           ...(props.readonly ? [] : [{ label: 'Import the tracks of a DAWproject, Ableton Live set, REAPER or our own project…', value: 'import' }]),
         ],
       },
       cancel: true,
       dark: true,
     })
-    .onOk((choice: ProjectFormat | 'stems' | 'midi' | 'import') => {
+    .onOk((choice: ProjectFormat | 'stems' | 'midi' | 'import' | 'guide') => {
+      if (choice === 'guide') return openGuide();
       if (choice === 'import') return pickProject();
       if (choice === 'midi') return exportMidiFile();
       if (choice === 'stems') return void exportStemFiles();
@@ -1877,8 +1891,11 @@ const onReaperSource = (id: string, buffer: AudioBuffer) => {
   void keepReaperAudio();
 };
 
-/** Where the bridge app for Ableton Link and REAPER sync is downloaded */
-const BRIDGE_URL = 'https://github.com/toneflix/studio/releases/latest';
+/** Show the DAW guide in place of the editor help. */
+const openGuide = () => {
+  helpOpen.value = false;
+  guideOpen.value = true;
+};
 
 /** The sync dialog's text where it differs for stems */
 const SYNC_LABELS = {
