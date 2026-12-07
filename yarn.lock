@@ -2195,100 +2195,100 @@
   dependencies:
     "@paystack/inline-js" "^2.25.0"
 
-"@toneflix/studio-audio@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-audio/-/studio-audio-0.8.0.tgz#1e6043b96da88c30eda1d09356de2457c2ece5a1"
-  integrity sha512-REsr8qeWpHAYgFkBozrdyqDlMlxBIMtnxpuqPkZo3a3z4w9FC+U0zycCAsq8jbCdPasO3grOgDBTEQV1xxVjPg==
+"@toneflix/studio-audio@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-audio/-/studio-audio-0.8.1.tgz#1f8950f0e321a016d2016ee872b4307b80a78cc5"
+  integrity sha512-iqwzpPW/HXrGrlgisX2o/l8j2+2shTPQ80EF3V9/heUYtj9HkO6RVtVCf1/SFPKW6sEaSoFfDF48RRCKtLWLxQ==
   dependencies:
-    "@toneflix/studio-core" "^0.8.0"
+    "@toneflix/studio-core" "^0.8.1"
 
-"@toneflix/studio-controls@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-controls/-/studio-controls-0.8.0.tgz#a9a3800d67dc034e0b7c36d87b80df54adb2c1fb"
-  integrity sha512-1BUt2QTbcPhdnM9299Rjg1rqCw2gfgiTaE34RRxstj41vRmSvF2ss89BFHasKJuW6VO71VVEXnRfpFnHZiebwQ==
+"@toneflix/studio-controls@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-controls/-/studio-controls-0.8.1.tgz#b3a008dfdd813f2f0cadb0f557d619867d6dd778"
+  integrity sha512-prbPFLls0tSjLM1pY+d/lw7dt5qXPvY5LiT0KlFEQng1NdmHj1z3j2oparUVAouO7DeFPb9TrbFYbuWWWchZlA==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
-    "@toneflix/studio-exchange" "^0.8.0"
-    "@toneflix/studio-plugins" "^0.8.0"
-    "@toneflix/studio-recorder" "^0.8.0"
-    "@toneflix/studio-sync" "^0.8.0"
-    "@toneflix/studio-timeline" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
+    "@toneflix/studio-exchange" "^0.8.1"
+    "@toneflix/studio-plugins" "^0.8.1"
+    "@toneflix/studio-recorder" "^0.8.1"
+    "@toneflix/studio-sync" "^0.8.1"
+    "@toneflix/studio-timeline" "^0.8.1"
 
-"@toneflix/studio-core@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-core/-/studio-core-0.8.0.tgz#5ae9bd96899d4578f8e545bef1fe7650d11216e5"
-  integrity sha512-yyHDm1YSG0W7zG0EngGRjaXw5uXjWylLiu9P71YHTTlKzt2pCWKuNDJsF6DiRb6hdq2Rh4m+xZOsIauZl80MIA==
+"@toneflix/studio-core@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-core/-/studio-core-0.8.1.tgz#cf1dbacee883f7a16072d477e1b39557f5d58c2f"
+  integrity sha512-XUleGdneMRoQUDm1JnIXJqYu4HQHY1+x3AJsKbKAYEDlpXrIvVKypCO0u4B8diTD3mJaB95sM5pEIJy1yRojXA==
 
-"@toneflix/studio-exchange@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-exchange/-/studio-exchange-0.8.0.tgz#a8c9e7fb538e16a46c6328fda567e32f1b57a192"
-  integrity sha512-JdnqIgx3bcnFWj70o5KSFxkoPLc9hvmsJDJcfwJNMm0ZckOi2tqwqxZ010mQWBo5/8p2ADcxiH3pG/U1kAv50Q==
+"@toneflix/studio-exchange@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-exchange/-/studio-exchange-0.8.1.tgz#af76535b0e25bb27e6848bd1010593804836589c"
+  integrity sha512-POmGFN/VBuNmVwcuaorr9/5aFQy+vCMNMmbQw/zC/uGHlSvl5W4XUNpbIMwXgdtHftcn+z/pRvg4x34obCK1QA==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
-    "@toneflix/studio-plugins" "^0.8.0"
-    "@toneflix/studio-timeline" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
+    "@toneflix/studio-plugins" "^0.8.1"
+    "@toneflix/studio-timeline" "^0.8.1"
 
-"@toneflix/studio-plugins@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-plugins/-/studio-plugins-0.8.0.tgz#660e05328e3bd830606d5d6a3c246b6108962c28"
-  integrity sha512-D1zyyHbs5KDQ6QO3rM/9zWlqsEMhzFDJrAbDynFiD7PS2KfAPmxxhKvVmRIr6t3Um+T2XlYuni+EvSSYjcndDQ==
+"@toneflix/studio-plugins@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-plugins/-/studio-plugins-0.8.1.tgz#958add26132c54bf353192a93fc890275cdbfb1e"
+  integrity sha512-4OlzGMJx83L+3CdcfCE/P/lgX18mtcGtyapJHQfn6lQgLPPyVz2yOlb9H5OxUsMmVgHGO5a7BOgHlGmBimWokA==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
 
-"@toneflix/studio-recorder@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-recorder/-/studio-recorder-0.8.0.tgz#234d8979abc0b56ecf94d29620a6b8b4fcecd832"
-  integrity sha512-G6BiAKi9Uzb8ENxNwEjE4aJ6MrkVrTHnaK7V1UX8byrEkotCU9Iq5Rg0yNH6DwJtu7sG2vIDl0NfYpNNtjU+0A==
+"@toneflix/studio-recorder@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-recorder/-/studio-recorder-0.8.1.tgz#4db3f5ff874ce6e41b29fdcb64e31ba44048ecc3"
+  integrity sha512-b3tIwbhLbBXeb/+6nA4ByBxwQoozms42FO8lg/7iciq8biD146MOGh/+q6KokGMl69nHn8YcLVPeOdDRWuZfMw==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
 
-"@toneflix/studio-sync@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-sync/-/studio-sync-0.8.0.tgz#818a5028a4492e209fa175c6fd1845ef7942b841"
-  integrity sha512-ExwJA+A8VTg6EGISXSYF1UewSDPnFmSG6OjQcnlU+35npk16H+pAfRCUX8qRVZZf7FRCMoI0g8s5iehjnYMUiQ==
+"@toneflix/studio-sync@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-sync/-/studio-sync-0.8.1.tgz#efb49ce08df3aaac78b5bea23f66ba98c63f27a8"
+  integrity sha512-/WoYfdWla7B2awslOw1Yu4e+J+4X2mQPq14MeO4wrp+zn2HACB0DRKOlW8un5Skp+pAdG/0xmCNveOg/iBRtcA==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
 
-"@toneflix/studio-timeline@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-timeline/-/studio-timeline-0.8.0.tgz#330ddfafa6b6f85325c2c10982c10a2e7a08a2e2"
-  integrity sha512-7sNbMQwxdD4xiBETJ0hE1nB/gkkYboc4W0hw1HU6bA6nUk5ivHz/fFAMHuUoN6uPAS4odsAaBHYN021CKK+B4Q==
+"@toneflix/studio-timeline@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-timeline/-/studio-timeline-0.8.1.tgz#524045317c7cbf8350eaa3fa6901788ac6216a89"
+  integrity sha512-sEJJU10w1RN4uris+JVJxzD/3h0ewaGJ6fog6+8u/TjXSIOEOKWBxzyOZUPxRvR+qxZwcCWsD6OIrrCiIdzYUQ==
   dependencies:
-    "@toneflix/studio-core" "^0.8.0"
-    "@toneflix/studio-waveforms" "^0.8.0"
+    "@toneflix/studio-core" "^0.8.1"
+    "@toneflix/studio-waveforms" "^0.8.1"
 
-"@toneflix/studio-wams@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-wams/-/studio-wams-0.8.0.tgz#c8ad1d165f407d3f9dd1700139f01355094ce2c9"
-  integrity sha512-BZbvE0+6AbDM45a/khDVydjQJZwy0tF6ztW08tJ56omRTL1e7o1KNTdSbcBQrphET6bJQS+hw4cwxApmWF3VGw==
+"@toneflix/studio-wams@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-wams/-/studio-wams-0.8.1.tgz#4b8bf4b71768b6d4e04985ceab1341f487f17451"
+  integrity sha512-ZdGpruH50yrU6wgr5z+YB0zce+SrXMnke7q3PvuqpXZddjXo1G6UMeMpqBYGd0ciTqDSxhluulse05Kjyi156g==
 
-"@toneflix/studio-waveforms@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio-waveforms/-/studio-waveforms-0.8.0.tgz#6561a12515cc92621a480e01dddbfc68582e3caa"
-  integrity sha512-twnvOZxFBZlX68C8OyByDZUuCF6t61so9UKwOy3BCJMXTA4kctLZAWN0xiyc4PyfvUxC8dkcaBQrL1wAvWIbbQ==
+"@toneflix/studio-waveforms@^0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio-waveforms/-/studio-waveforms-0.8.1.tgz#2403f5892790165bdbe9e280ec61b4f64069f4b9"
+  integrity sha512-0+UZlUVAr282E4r947gSAOs9lBoi1RxugH9rhvkfTc3npD8K+TGBD0rmtpXk2Ich+9wxb3V7s7L5KtwyKhAV1A==
   dependencies:
-    "@toneflix/studio-core" "^0.8.0"
+    "@toneflix/studio-core" "^0.8.1"
 
-"@toneflix/studio@0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@toneflix/studio/-/studio-0.8.0.tgz#c0210119ca90f4ec2537dd4359c0e4e26441b276"
-  integrity sha512-NkpxTLCBjzUO51PL30+I3zFrGJnxSHP7uLEpYFABh7EYW8ad9nMswsXRvDQ3wT0S3b1cjDlMedraKrDYnvxWcg==
+"@toneflix/studio@0.8.1":
+  version "0.8.1"
+  resolved "https://registry.yarnpkg.com/@toneflix/studio/-/studio-0.8.1.tgz#8cd80663d4d5b04865ea7375876e5b9c43e66127"
+  integrity sha512-CdEnSu6iL86t7fxt6kDtCeuRzp6Db7BblHmuKZ/STAJTl7luwNVTZCZGo7S+qCenSJkPLp36mL1kvJgEnZfzPQ==
   dependencies:
-    "@toneflix/studio-audio" "^0.8.0"
-    "@toneflix/studio-controls" "^0.8.0"
-    "@toneflix/studio-core" "^0.8.0"
-    "@toneflix/studio-exchange" "^0.8.0"
-    "@toneflix/studio-plugins" "^0.8.0"
-    "@toneflix/studio-recorder" "^0.8.0"
-    "@toneflix/studio-sync" "^0.8.0"
-    "@toneflix/studio-timeline" "^0.8.0"
-    "@toneflix/studio-wams" "^0.8.0"
-    "@toneflix/studio-waveforms" "^0.8.0"
+    "@toneflix/studio-audio" "^0.8.1"
+    "@toneflix/studio-controls" "^0.8.1"
+    "@toneflix/studio-core" "^0.8.1"
+    "@toneflix/studio-exchange" "^0.8.1"
+    "@toneflix/studio-plugins" "^0.8.1"
+    "@toneflix/studio-recorder" "^0.8.1"
+    "@toneflix/studio-sync" "^0.8.1"
+    "@toneflix/studio-timeline" "^0.8.1"
+    "@toneflix/studio-wams" "^0.8.1"
+    "@toneflix/studio-waveforms" "^0.8.1"
 
 "@tybys/wasm-util@^0.10.2", "@tybys/wasm-util@^0.10.3":
   version "0.10.4"
