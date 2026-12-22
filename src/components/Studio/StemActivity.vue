@@ -57,7 +57,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-export type ActivityPhase = 'download' | 'cached' | 'decode' | 'upload';
+export type ActivityPhase =
+  'download' | 'cached' | 'decode' | 'upload' | 'render';
 
 export interface StemActivityItem {
   key: string;
@@ -86,12 +87,20 @@ const icons: Record<ActivityPhase, string> = {
   cached: 'lucide-smartphone',
   decode: 'lucide-activity',
   upload: 'lucide-cloud-upload',
+  render: 'lucide-file-audio',
 };
 
 const loading = computed(
-  () => props.items.filter((i) => i.phase !== 'upload').length,
+  () =>
+    props.items.filter((i) => i.phase !== 'upload' && i.phase !== 'render')
+      .length,
 );
-const uploading = computed(() => props.items.length - loading.value);
+const uploading = computed(
+  () => props.items.filter((i) => i.phase === 'upload').length,
+);
+const rendering = computed(() =>
+  props.items.filter((i) => i.phase === 'render'),
+);
 
 const heading = computed(() => {
   const parts: string[] = [];
@@ -103,6 +112,7 @@ const heading = computed(() => {
         : 'Loading 1 stem',
     );
   }
+  rendering.value.forEach((i) => parts.push(i.name));
   if (uploading.value)
     parts.push(
       `Uploading ${uploading.value} ${uploading.value === 1 ? 'stem' : 'stems'}`,
@@ -111,13 +121,15 @@ const heading = computed(() => {
 });
 
 const bytes = computed(() =>
-  props.items.reduce(
-    (sum, i) => ({
-      loaded: sum.loaded + Math.min(i.loaded, i.total || i.loaded),
-      total: sum.total + i.total,
-    }),
-    { loaded: 0, total: 0 },
-  ),
+  props.items
+    .filter((i) => i.phase !== 'render')
+    .reduce(
+      (sum, i) => ({
+        loaded: sum.loaded + Math.min(i.loaded, i.total || i.loaded),
+        total: sum.total + i.total,
+      }),
+      { loaded: 0, total: 0 },
+    ),
 );
 
 /** Overall progress, counting finished stems as whole ones. */
@@ -141,6 +153,8 @@ const label = (item: StemActivityItem) => {
       return 'From this device';
     case 'decode':
       return 'Drawing waveform';
+    case 'render':
+      return item.total ? `${item.loaded} of ${item.total}` : 'Starting';
     case 'upload':
       return pct === null
         ? 'Uploading'
